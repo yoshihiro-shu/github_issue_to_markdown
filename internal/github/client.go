@@ -87,6 +87,46 @@ func (c *Client) FetchAllIssues(ctx context.Context, owner, repo string) ([]*Iss
 	return issuesWithComments, nil
 }
 
+func (c *Client) FetchIssuesByLabels(ctx context.Context, owner, repo string, labels []string) ([]*IssueWithComments, error) {
+	opt := &github.IssueListByRepoOptions{
+		State:       "all",
+		Labels:      labels,
+		ListOptions: github.ListOptions{PerPage: 100},
+	}
+
+	var allIssues []*github.Issue
+	for {
+		issues, resp, err := c.client.Issues.ListByRepo(ctx, owner, repo, opt)
+		if err != nil {
+			return nil, fmt.Errorf("failed to list issues by labels %v: %w", labels, err)
+		}
+		allIssues = append(allIssues, issues...)
+		if resp.NextPage == 0 {
+			break
+		}
+		opt.Page = resp.NextPage
+	}
+
+	issuesWithComments := make([]*IssueWithComments, 0, len(allIssues))
+	for _, issue := range allIssues {
+		if issue.PullRequestLinks != nil {
+			continue
+		}
+
+		comments, err := c.fetchIssueComments(ctx, owner, repo, issue.GetNumber())
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch comments for issue #%d: %w", issue.GetNumber(), err)
+		}
+
+		issuesWithComments = append(issuesWithComments, &IssueWithComments{
+			Issue:    issue,
+			Comments: comments,
+		})
+	}
+
+	return issuesWithComments, nil
+}
+
 func (c *Client) fetchIssueComments(ctx context.Context, owner, repo string, issueNumber int) ([]*github.IssueComment, error) {
 	opt := &github.IssueListCommentsOptions{
 		ListOptions: github.ListOptions{PerPage: 100},

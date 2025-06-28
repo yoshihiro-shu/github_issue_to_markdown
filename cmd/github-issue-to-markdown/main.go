@@ -17,6 +17,7 @@ var (
 	owner       string
 	repo        string
 	issueNumber string
+	labels      []string
 	outputDir   string
 	token       string
 	baseURL     string
@@ -43,6 +44,7 @@ Each issue is saved as a separate markdown file with all comments included.`,
 	cmd.Flags().StringVarP(&owner, "owner", "o", "", "GitHub repository owner (required)")
 	cmd.Flags().StringVarP(&repo, "repo", "r", "", "GitHub repository name (required)")
 	cmd.Flags().StringVarP(&issueNumber, "issue", "i", "", "Specific issue number to fetch (optional, fetches all if not specified)")
+	cmd.Flags().StringSliceVarP(&labels, "labels", "l", []string{}, "Filter issues by labels (comma-separated)")
 	cmd.Flags().StringVarP(&outputDir, "output", "d", ".", "Output directory for markdown files")
 	cmd.Flags().StringVarP(&token, "token", "t", os.Getenv("GITHUB_TOKEN"), "GitHub personal access token (can also use GITHUB_TOKEN env var)")
 	cmd.Flags().StringVar(&baseURL, "base-url", os.Getenv("GITHUB_BASE_URL"), "GitHub Enterprise base URL (optional)")
@@ -56,6 +58,10 @@ Each issue is saved as a separate markdown file with all comments included.`,
 func runCommand(cmd *cobra.Command, args []string) error {
 	if token == "" {
 		return fmt.Errorf("GitHub token is required (use --token or GITHUB_TOKEN environment variable)")
+	}
+
+	if issueNumber != "" && len(labels) > 0 {
+		return fmt.Errorf("cannot specify both --issue and --labels options")
 	}
 
 	if err := os.MkdirAll(outputDir, 0755); err != nil {
@@ -83,6 +89,21 @@ func runCommand(cmd *cobra.Command, args []string) error {
 		}
 
 		slog.Info("Successfully saved issue", "issue", num)
+	} else if len(labels) > 0 {
+		slog.Info("Fetching issues by labels", "owner", owner, "repo", repo, "labels", labels)
+		issues, err := client.FetchIssuesByLabels(ctx, owner, repo, labels)
+		if err != nil {
+			return fmt.Errorf("failed to fetch issues by labels: %w", err)
+		}
+
+		slog.Info("Found issues", "count", len(issues), "labels", labels)
+		for _, issue := range issues {
+			if err := saveIssue(conv, outputDir, repo, issue); err != nil {
+				return err
+			}
+		}
+
+		slog.Info("Successfully saved issues by labels", "count", len(issues), "labels", labels)
 	} else {
 		slog.Info("Fetching all issues", "owner", owner, "repo", repo)
 		issues, err := client.FetchAllIssues(ctx, owner, repo)
