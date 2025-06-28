@@ -1,6 +1,10 @@
 # GitHub Issue to Markdown
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 A command-line tool that fetches GitHub issues and converts them to Markdown files. Each issue is saved as a separate markdown file with all comments included.
+
+[日本語版 README](README.ja.md)
 
 ## Features
 
