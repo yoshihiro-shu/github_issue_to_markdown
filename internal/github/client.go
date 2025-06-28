@@ -16,6 +16,16 @@ type IssueWithComments struct {
 	Comments []*github.IssueComment
 }
 
+type IssueFilterOptions struct {
+	Labels []string
+	State  string // "open", "closed", "all" (default: "all")
+	// 将来的に追加予定:
+	// Author   string
+	// Since    *time.Time
+	// Until    *time.Time
+	// Assignee string
+}
+
 func NewClient(token, baseURL string) *Client {
 	client := github.NewClient(nil).WithAuthToken(token)
 
@@ -48,9 +58,19 @@ func (c *Client) FetchIssue(ctx context.Context, owner, repo string, issueNumber
 	}, nil
 }
 
-func (c *Client) FetchAllIssues(ctx context.Context, owner, repo string) ([]*IssueWithComments, error) {
+func (c *Client) FetchIssues(ctx context.Context, owner, repo string, options *IssueFilterOptions) ([]*IssueWithComments, error) {
+	if options == nil {
+		options = &IssueFilterOptions{}
+	}
+
+	state := options.State
+	if state == "" {
+		state = "all"
+	}
+
 	opt := &github.IssueListByRepoOptions{
-		State:       "all",
+		State:       state,
+		Labels:      options.Labels,
 		ListOptions: github.ListOptions{PerPage: 100},
 	}
 
@@ -87,44 +107,12 @@ func (c *Client) FetchAllIssues(ctx context.Context, owner, repo string) ([]*Iss
 	return issuesWithComments, nil
 }
 
+func (c *Client) FetchAllIssues(ctx context.Context, owner, repo string) ([]*IssueWithComments, error) {
+	return c.FetchIssues(ctx, owner, repo, nil)
+}
+
 func (c *Client) FetchIssuesByLabels(ctx context.Context, owner, repo string, labels []string) ([]*IssueWithComments, error) {
-	opt := &github.IssueListByRepoOptions{
-		State:       "all",
-		Labels:      labels,
-		ListOptions: github.ListOptions{PerPage: 100},
-	}
-
-	var allIssues []*github.Issue
-	for {
-		issues, resp, err := c.client.Issues.ListByRepo(ctx, owner, repo, opt)
-		if err != nil {
-			return nil, fmt.Errorf("failed to list issues by labels %v: %w", labels, err)
-		}
-		allIssues = append(allIssues, issues...)
-		if resp.NextPage == 0 {
-			break
-		}
-		opt.Page = resp.NextPage
-	}
-
-	issuesWithComments := make([]*IssueWithComments, 0, len(allIssues))
-	for _, issue := range allIssues {
-		if issue.PullRequestLinks != nil {
-			continue
-		}
-
-		comments, err := c.fetchIssueComments(ctx, owner, repo, issue.GetNumber())
-		if err != nil {
-			return nil, fmt.Errorf("failed to fetch comments for issue #%d: %w", issue.GetNumber(), err)
-		}
-
-		issuesWithComments = append(issuesWithComments, &IssueWithComments{
-			Issue:    issue,
-			Comments: comments,
-		})
-	}
-
-	return issuesWithComments, nil
+	return c.FetchIssues(ctx, owner, repo, &IssueFilterOptions{Labels: labels})
 }
 
 func (c *Client) fetchIssueComments(ctx context.Context, owner, repo string, issueNumber int) ([]*github.IssueComment, error) {

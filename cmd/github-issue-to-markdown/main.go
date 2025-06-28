@@ -89,36 +89,40 @@ func runCommand(cmd *cobra.Command, args []string) error {
 		}
 
 		slog.Info("Successfully saved issue", "issue", num)
-	} else if len(labels) > 0 {
-		slog.Info("Fetching issues by labels", "owner", owner, "repo", repo, "labels", labels)
-		issues, err := client.FetchIssuesByLabels(ctx, owner, repo, labels)
-		if err != nil {
-			return fmt.Errorf("failed to fetch issues by labels: %w", err)
-		}
-
-		slog.Info("Found issues", "count", len(issues), "labels", labels)
-		for _, issue := range issues {
-			if err := saveIssue(conv, outputDir, repo, issue); err != nil {
-				return err
-			}
-		}
-
-		slog.Info("Successfully saved issues by labels", "count", len(issues), "labels", labels)
 	} else {
-		slog.Info("Fetching all issues", "owner", owner, "repo", repo)
-		issues, err := client.FetchAllIssues(ctx, owner, repo)
+		// Prepare filter options
+		var filterOptions *github.IssueFilterOptions
+		if len(labels) > 0 {
+			filterOptions = &github.IssueFilterOptions{
+				Labels: labels,
+			}
+			slog.Info("Fetching issues with filters", "owner", owner, "repo", repo, "labels", labels)
+		} else {
+			slog.Info("Fetching all issues", "owner", owner, "repo", repo)
+		}
+
+		issues, err := client.FetchIssues(ctx, owner, repo, filterOptions)
 		if err != nil {
 			return fmt.Errorf("failed to fetch issues: %w", err)
 		}
 
-		slog.Info("Found issues", "count", len(issues))
+		if len(labels) > 0 {
+			slog.Info("Found issues", "count", len(issues), "labels", labels)
+		} else {
+			slog.Info("Found issues", "count", len(issues))
+		}
+
 		for _, issue := range issues {
 			if err := saveIssue(conv, outputDir, repo, issue); err != nil {
 				return err
 			}
 		}
 
-		slog.Info("Successfully saved all issues", "count", len(issues))
+		if len(labels) > 0 {
+			slog.Info("Successfully saved issues", "count", len(issues), "labels", labels)
+		} else {
+			slog.Info("Successfully saved all issues", "count", len(issues))
+		}
 	}
 
 	return nil
