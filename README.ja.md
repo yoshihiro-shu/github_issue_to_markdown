@@ -51,6 +51,11 @@ github-issue-to-markdown --owner octocat --repo Hello-World
 github-issue-to-markdown --owner octocat --repo Hello-World --issue 1
 ```
 
+ラベルでIssueを絞り込み：
+```bash
+github-issue-to-markdown --owner octocat --repo Hello-World --labels bug,enhancement
+```
+
 出力ディレクトリを指定：
 ```bash
 github-issue-to-markdown --owner octocat --repo Hello-World --output ./issues
@@ -79,6 +84,7 @@ github-issue-to-markdown --owner your-org --repo your-repo --base-url https://gi
       --base-url string   GitHub Enterprise ベースURL (オプション)
   -h, --help              ヘルプを表示
   -i, --issue string      取得する特定のIssue番号 (指定しない場合は全て取得)
+  -l, --labels strings    ラベルでIssueを絞り込み (カンマ区切り)
   -d, --output string     Markdownファイルの出力ディレクトリ (デフォルト ".")
   -o, --owner string      GitHubリポジトリのオーナー (必須)
   -r, --repo string       GitHubリポジトリ名 (必須)

@@ -55,6 +55,11 @@ Fetch a specific issue:
 github-issue-to-markdown --owner octocat --repo Hello-World --issue 1
 ```
 
+Fetch issues by labels:
+```bash
+github-issue-to-markdown --owner octocat --repo Hello-World --labels bug,enhancement
+```
+
 Specify output directory:
 ```bash
 github-issue-to-markdown --owner octocat --repo Hello-World --output ./issues
@@ -83,6 +88,7 @@ Flags:
       --base-url string   GitHub Enterprise base URL (optional)
   -h, --help              help for github-issue-to-markdown
   -i, --issue string      Specific issue number to fetch (optional, fetches all if not specified)
+  -l, --labels strings    Filter issues by labels (comma-separated)
   -d, --output string     Output directory for markdown files (default ".")
   -o, --owner string      GitHub repository owner (required)
   -r, --repo string       GitHub repository name (required)
