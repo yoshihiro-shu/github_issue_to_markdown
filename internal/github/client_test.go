@@ -51,5 +51,12 @@ func TestClient_FetchIssue(t *testing.T) {
 	}
 
 	t.Logf("Fetched issue #%d: %s", issue.Issue.GetNumber(), issue.Issue.GetTitle())
-	t.Logf("Comments count: %d", len(issue.Comments))
+	t.Logf("Issue URL: https://github.com/%s/%s/issues/%d", owner, repo, issue.Issue.GetNumber())
+	t.Logf("Issue State: %s", issue.Issue.GetState())
+	t.Logf("Comments count from API: %d", len(issue.Comments))
+	t.Logf("Comments count from Issue object: %d", issue.Issue.GetComments())
+	if len(issue.Comments) > 0 {
+		t.Logf("First comment by: %s at %s", issue.Comments[0].GetUser().GetLogin(), issue.Comments[0].GetCreatedAt().Format("2006-01-02"))
+		t.Logf("Last comment by: %s at %s", issue.Comments[len(issue.Comments)-1].GetUser().GetLogin(), issue.Comments[len(issue.Comments)-1].GetCreatedAt().Format("2006-01-02"))
+	}
 }
