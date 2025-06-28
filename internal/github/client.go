@@ -107,13 +107,6 @@ func (c *Client) FetchIssues(ctx context.Context, owner, repo string, options *I
 	return issuesWithComments, nil
 }
 
-func (c *Client) FetchAllIssues(ctx context.Context, owner, repo string) ([]*IssueWithComments, error) {
-	return c.FetchIssues(ctx, owner, repo, nil)
-}
-
-func (c *Client) FetchIssuesByLabels(ctx context.Context, owner, repo string, labels []string) ([]*IssueWithComments, error) {
-	return c.FetchIssues(ctx, owner, repo, &IssueFilterOptions{Labels: labels})
-}
 
 func (c *Client) fetchIssueComments(ctx context.Context, owner, repo string, issueNumber int) ([]*github.IssueComment, error) {
 	opt := &github.IssueListCommentsOptions{
