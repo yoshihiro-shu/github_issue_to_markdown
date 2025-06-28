@@ -6,33 +6,41 @@ import (
 	"testing"
 )
 
+var (
+	testToken   string
+	testOwner   string
+	testRepo    string
+	testBaseURL string
+)
+
+func TestMain(m *testing.M) {
+	// テスト環境のセットアップ
+	testToken = os.Getenv("GITHUB_TOKEN")
+	testOwner = os.Getenv("TEST_GITHUB_OWNER")
+	if testOwner == "" {
+		testOwner = "octocat"
+	}
+	testRepo = os.Getenv("TEST_GITHUB_REPO")
+	if testRepo == "" {
+		testRepo = "Hello-World"
+	}
+	testBaseURL = os.Getenv("GITHUB_BASE_URL")
+
+	code := m.Run()
+	os.Exit(code)
+}
+
 func TestClient_FetchIssue(t *testing.T) {
-	token := os.Getenv("GITHUB_TOKEN")
-	if token == "" {
+	if testToken == "" {
 		t.Skip("GITHUB_TOKEN not set")
 	}
 
-	owner := os.Getenv("TEST_GITHUB_OWNER")
-	if owner == "" {
-		owner = "octocat"
-	}
-
-	repo := os.Getenv("TEST_GITHUB_REPO")
-	if repo == "" {
-		repo = "Hello-World"
-	}
-
 	issueNumber := 1
-	if envNum := os.Getenv("TEST_ISSUE_NUMBER"); envNum != "" {
-		// Parse issue number if needed
-	}
 
-	baseURL := os.Getenv("GITHUB_BASE_URL")
-
-	client := NewClient(token, baseURL)
+	client := NewClient(testToken, testBaseURL)
 	ctx := context.Background()
 
-	issue, err := client.FetchIssue(ctx, owner, repo, issueNumber)
+	issue, err := client.FetchIssue(ctx, testOwner, testRepo, issueNumber)
 	if err != nil {
 		t.Fatalf("FetchIssue() error = %v", err)
 	}
@@ -51,7 +59,7 @@ func TestClient_FetchIssue(t *testing.T) {
 	}
 
 	t.Logf("Fetched issue #%d: %s", issue.Issue.GetNumber(), issue.Issue.GetTitle())
-	t.Logf("Issue URL: https://github.com/%s/%s/issues/%d", owner, repo, issue.Issue.GetNumber())
+	t.Logf("Issue URL: https://github.com/%s/%s/issues/%d", testOwner, testRepo, issue.Issue.GetNumber())
 	t.Logf("Issue State: %s", issue.Issue.GetState())
 	t.Logf("Comments count from API: %d", len(issue.Comments))
 	t.Logf("Comments count from Issue object: %d", issue.Issue.GetComments())
@@ -61,26 +69,12 @@ func TestClient_FetchIssue(t *testing.T) {
 	}
 }
 
-
 func TestClient_FetchIssues(t *testing.T) {
-	token := os.Getenv("GITHUB_TOKEN")
-	if token == "" {
+	if testToken == "" {
 		t.Skip("GITHUB_TOKEN not set")
 	}
 
-	owner := os.Getenv("TEST_GITHUB_OWNER")
-	if owner == "" {
-		owner = "octocat"
-	}
-
-	repo := os.Getenv("TEST_GITHUB_REPO")
-	if repo == "" {
-		repo = "Hello-World"
-	}
-
-	baseURL := os.Getenv("GITHUB_BASE_URL")
-
-	client := NewClient(token, baseURL)
+	client := NewClient(testToken, testBaseURL)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -110,7 +104,7 @@ func TestClient_FetchIssues(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			issues, err := client.FetchIssues(ctx, owner, repo, tt.options)
+			issues, err := client.FetchIssues(ctx, testOwner, testRepo, tt.options)
 			if err != nil {
 				t.Fatalf("FetchIssues() error = %v", err)
 			}
