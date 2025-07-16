@@ -40,6 +40,38 @@ func TestCommand(t *testing.T) {
 			},
 			wantErr: false,
 		},
+		{
+			name: "single file output",
+			args: []string{
+				"--owner", "octocat",
+				"--repo", "Hello-World",
+				"--single-file",
+				"--output", t.TempDir(),
+			},
+			wantErr: false,
+		},
+		{
+			name: "single file with labels",
+			args: []string{
+				"--owner", "octocat",
+				"--repo", "Hello-World",
+				"--labels", "bug",
+				"--single-file",
+				"--output", t.TempDir(),
+			},
+			wantErr: false,
+		},
+		{
+			name: "invalid: issue and single-file",
+			args: []string{
+				"--owner", "octocat",
+				"--repo", "Hello-World",
+				"--issue", "1",
+				"--single-file",
+				"--output", t.TempDir(),
+			},
+			wantErr: true,
+		},
 	}
 
 	for _, tt := range tests {

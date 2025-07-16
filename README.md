@@ -13,6 +13,7 @@ A command-line tool that fetches GitHub issues and converts them to Markdown fil
 - Support for GitHub Enterprise Server (GHES)
 - Structured output with metadata (status, author, labels, dates)
 - Clean filename generation: `{repo}_issue_{number}.md`
+- Single file output option: Save all issues to one file with table of contents
 
 ## Installation
 
@@ -60,6 +61,16 @@ Fetch issues by labels:
 github-issue-to-markdown --owner octocat --repo Hello-World --labels bug,enhancement
 ```
 
+Save all issues to a single file:
+```bash
+github-issue-to-markdown --owner octocat --repo Hello-World --single-file
+```
+
+Save filtered issues to a single file:
+```bash
+github-issue-to-markdown --owner octocat --repo Hello-World --labels bug --single-file
+```
+
 Specify output directory:
 ```bash
 github-issue-to-markdown --owner octocat --repo Hello-World --output ./issues
@@ -92,10 +103,13 @@ Flags:
   -d, --output string     Output directory for markdown files (default ".")
   -o, --owner string      GitHub repository owner (required)
   -r, --repo string       GitHub repository name (required)
+  -s, --single-file       Output all issues to a single file instead of separate files
   -t, --token string      GitHub personal access token (can also use GITHUB_TOKEN env var)
 ```
 
 ## Output format
+
+### Separate files (default)
 
 Each issue is saved as a Markdown file with the following structure:
 
@@ -127,6 +141,40 @@ Comment content...
 Another comment...
 
 ---
+```
+
+### Single file (with --single-file option)
+
+All issues are saved to a single file (`{repo}_all_issues.md`) with the following structure:
+
+```markdown
+# Repository Issues
+
+## Table of Contents
+
+- [Issue #1: First Issue](#issue-1-first-issue)
+- [Issue #2: Second Issue](#issue-2-second-issue)
+- [Issue #3: Third Issue](#issue-3-third-issue)
+
+---
+
+# Issue #1: First Issue
+
+## Metadata
+...
+
+## Description
+...
+
+## Comments
+...
+
+---
+
+# Issue #2: Second Issue
+
+## Metadata
+...
 ```
 
 ## Development

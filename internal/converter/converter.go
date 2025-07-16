@@ -56,3 +56,58 @@ func (c *Converter) ConvertToMarkdown(issue *localGithub.IssueWithComments) stri
 func (c *Converter) GenerateFilename(repo string, issue *github.Issue) string {
 	return fmt.Sprintf("%s_issue_%d.md", repo, issue.GetNumber())
 }
+
+func (c *Converter) ConvertIssuesToSingleFile(repo string, issues []*localGithub.IssueWithComments) string {
+	var sb strings.Builder
+
+	// Title
+	sb.WriteString(fmt.Sprintf("# %s Issues\n\n", repo))
+
+	// Handle empty issues
+	if len(issues) == 0 {
+		sb.WriteString("No issues found.\n")
+		return sb.String()
+	}
+
+	// Table of Contents
+	sb.WriteString("## Table of Contents\n\n")
+	for _, issue := range issues {
+		anchor := fmt.Sprintf("issue-%d-%s", issue.Issue.GetNumber(), slugify(issue.Issue.GetTitle()))
+		sb.WriteString(fmt.Sprintf("- [Issue #%d: %s](#%s)\n", 
+			issue.Issue.GetNumber(), 
+			issue.Issue.GetTitle(),
+			anchor))
+	}
+	sb.WriteString("\n---\n\n")
+
+	// Each issue
+	for i, issue := range issues {
+		if i > 0 {
+			sb.WriteString("\n---\n\n")
+		}
+		sb.WriteString(c.ConvertToMarkdown(issue))
+	}
+
+	return sb.String()
+}
+
+func (c *Converter) GenerateSingleFilename(repo string) string {
+	return fmt.Sprintf("%s_all_issues.md", repo)
+}
+
+// slugify creates a URL-friendly slug from a title
+func slugify(title string) string {
+	// Convert to lowercase and replace spaces with hyphens
+	slug := strings.ToLower(title)
+	slug = strings.ReplaceAll(slug, " ", "-")
+	
+	// Remove special characters
+	var result strings.Builder
+	for _, char := range slug {
+		if (char >= 'a' && char <= 'z') || (char >= '0' && char <= '9') || char == '-' {
+			result.WriteRune(char)
+		}
+	}
+	
+	return result.String()
+}

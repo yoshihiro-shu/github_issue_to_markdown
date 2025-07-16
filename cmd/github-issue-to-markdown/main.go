@@ -21,6 +21,7 @@ var (
 	outputDir   string
 	token       string
 	baseURL     string
+	singleFile  bool
 )
 
 func main() {
@@ -48,6 +49,7 @@ Each issue is saved as a separate markdown file with all comments included.`,
 	cmd.Flags().StringVarP(&outputDir, "output", "d", ".", "Output directory for markdown files")
 	cmd.Flags().StringVarP(&token, "token", "t", os.Getenv("GITHUB_TOKEN"), "GitHub personal access token (can also use GITHUB_TOKEN env var)")
 	cmd.Flags().StringVar(&baseURL, "base-url", os.Getenv("GITHUB_BASE_URL"), "GitHub Enterprise base URL (optional)")
+	cmd.Flags().BoolVarP(&singleFile, "single-file", "s", false, "Output all issues to a single file instead of separate files")
 
 	cmd.MarkFlagRequired("owner")
 	cmd.MarkFlagRequired("repo")
@@ -62,6 +64,10 @@ func runCommand(cmd *cobra.Command, args []string) error {
 
 	if issueNumber != "" && len(labels) > 0 {
 		return fmt.Errorf("cannot specify both --issue and --labels options")
+	}
+
+	if issueNumber != "" && singleFile {
+		return fmt.Errorf("cannot specify both --issue and --single-file options")
 	}
 
 	if err := os.MkdirAll(outputDir, 0755); err != nil {
@@ -112,16 +118,30 @@ func runCommand(cmd *cobra.Command, args []string) error {
 			slog.Info("Found issues", "count", len(issues))
 		}
 
-		for _, issue := range issues {
-			if err := saveIssue(conv, outputDir, repo, issue); err != nil {
-				return err
-			}
-		}
+		if singleFile {
+			// Save all issues to a single file
+			markdown := conv.ConvertIssuesToSingleFile(repo, issues)
+			filename := conv.GenerateSingleFilename(repo)
+			filepath := filepath.Join(outputDir, filename)
 
-		if len(labels) > 0 {
-			slog.Info("Successfully saved issues", "count", len(issues), "labels", labels)
+			if err := os.WriteFile(filepath, []byte(markdown), 0644); err != nil {
+				return fmt.Errorf("failed to write file %s: %w", filename, err)
+			}
+
+			slog.Info("Saved all issues to single file", "file", filename, "count", len(issues))
 		} else {
-			slog.Info("Successfully saved all issues", "count", len(issues))
+			// Save each issue to a separate file
+			for _, issue := range issues {
+				if err := saveIssue(conv, outputDir, repo, issue); err != nil {
+					return err
+				}
+			}
+
+			if len(labels) > 0 {
+				slog.Info("Successfully saved issues", "count", len(issues), "labels", labels)
+			} else {
+				slog.Info("Successfully saved all issues", "count", len(issues))
+			}
 		}
 	}
 

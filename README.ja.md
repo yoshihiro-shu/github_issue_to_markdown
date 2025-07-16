@@ -9,6 +9,7 @@ GitHubのIssueを取得してMarkdownファイルに変換するコマンドラ�
 - GitHub Enterprise Server (GHES) をサポート
 - メタデータ（ステータス、作成者、ラベル、日付）を含む構造化された出力
 - クリーンなファイル名生成: `{repo}_issue_{number}.md`
+- 単一ファイル出力オプション：全Issueを目次付きの1つのファイルに保存
 
 ## インストール
 
@@ -56,6 +57,16 @@ github-issue-to-markdown --owner octocat --repo Hello-World --issue 1
 github-issue-to-markdown --owner octocat --repo Hello-World --labels bug,enhancement
 ```
 
+全Issueを1つのファイルに保存：
+```bash
+github-issue-to-markdown --owner octocat --repo Hello-World --single-file
+```
+
+絞り込んだIssueを1つのファイルに保存：
+```bash
+github-issue-to-markdown --owner octocat --repo Hello-World --labels bug --single-file
+```
+
 出力ディレクトリを指定：
 ```bash
 github-issue-to-markdown --owner octocat --repo Hello-World --output ./issues
@@ -88,6 +99,7 @@ github-issue-to-markdown --owner your-org --repo your-repo --base-url https://gi
   -d, --output string     Markdownファイルの出力ディレクトリ (デフォルト ".")
   -o, --owner string      GitHubリポジトリのオーナー (必須)
   -r, --repo string       GitHubリポジトリ名 (必須)
+  -s, --single-file       個別ファイルでなく単一ファイルに全Issueを出力
   -t, --token string      GitHub personal access token (GITHUB_TOKEN環境変数も使用可)
 ```
 
